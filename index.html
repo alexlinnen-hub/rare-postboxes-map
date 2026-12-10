@@ -121,6 +121,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 <li><b>Get in the picture</b><p>The agent claiming the box must be in the photo with it. A photo of the box alone doesn't count.</p></li>
 <li><b>10 points per box</b><p>Every Edward VIII or Charles III box on the map is worth 10 points. Each box can be claimed once, by the first valid photo.</p></li>
 <li><b>Share the glory</b><p>Up to 5 agents can share a claim. Every one of them must be in the photo, and the 10 points are split equally between them.</p></li>
+<li><b>Earlier finds count</b><p>Boxes found before these rules began on 10 December 2026 still score, even without an agent in the photo.</p></li>
 <li><b>Honourable mentions</b><p>Boxes abroad, other kings and queens, and near misses are welcome, but they score no points.</p></li>
 </ol>
 <div class="split"><span>1 agent: <b>10</b> pts</span><span>2 agents: <b>5</b> each</span><span>3 agents: <b>3.3</b> each</span><span>4 agents: <b>2.5</b> each</span><span>5 agents: <b>2</b> each</span></div>
@@ -365,8 +366,11 @@ document.getElementById('fn').onchange=e=>{f.n=e.target.value;render()};
 document.getElementById('fq').oninput=e=>{f.q=e.target.value.trim().toLowerCase();render()};
 
 
+const RULES='2026-12-10T16:00:00Z';
+const old=p=>!(p.agents&&p.agents.length)&&p.at&&p.at<RULES&&p.name;
+const who=p=>p.agents&&p.agents.length?p.agents:(old(p)?[p.name]:[]);
 const fmtPts=n=>Number.isInteger(n)?String(n):n.toFixed(1);
-function claims(){const C=new Map();for(const b of B){const ps=(PH.get(b.k)||[]).filter(p=>p.agents&&p.agents.length>=1&&p.agents.length<=5).sort((x,y)=>x.at<y.at?-1:1);if(ps.length)C.set(b.k,{b,p:ps[0],pts:10/ps[0].agents.length})}return C}
+function claims(){const C=new Map();for(const b of B){const ps=(PH.get(b.k)||[]).filter(p=>who(p).length>=1&&who(p).length<=5).sort((x,y)=>x.at<y.at?-1:1);if(ps.length)C.set(b.k,{b,p:ps[0],pts:10/who(ps[0]).length})}return C}
 function agentOf(name){return AG.find(g=>g.name.toLowerCase()===String(name||'').toLowerCase())}
 async function found(){
  const sec=document.getElementById('found');const F=[];
@@ -378,7 +382,7 @@ async function found(){
  document.getElementById('flist').innerHTML=F.map(({b,p})=>{const nm=p.name||(ps[p.by]&&ps[p.by].name)||'Someone';const g=agentOf((p.agents&&p.agents[0])||nm);
   const av=g&&/^data:image\/jpeg;base64,/.test(g.img)?`<img class="av" src="${g.img}" alt="">`:`<span class="av">${esc(nm.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span>`;
   const cl=CL.has(b.k)&&CL.get(b.k).p===p;
-  return `<button class="fc" data-i="${b.i}"><div class="ph"><img class="pic" src="${esc(srcOf(p))}" alt="Postbox ${esc(b.ref)}" loading="lazy">${cl&&firstAt&&p.at===firstAt?'<span class="first">First find</span>':''}${av}</div><div class="tx"><b>${esc(b.ref)}</b><div class="meta">${b.c==='E'?'Edward VIII':'Charles III'} ${esc(typeName(b).toLowerCase())} · ${esc(b.dist)}</div><div class="meta">${p.agents&&p.agents.length?'Claimed by '+esc(p.agents.join(' & ')):'Found by '+esc(nm)}${p.at?' · '+esc(when(p.at)):''}</div><div class="claim ${cl?'ok':'no'}">${cl?esc(fmtPts(CL.get(b.k).pts))+' pts'+(p.agents.length>1?' each':''):(!p.agents||!p.agents.length?'No points: no agent in the photo':(p.agents.length>5?'No points: more than 5 agents':'No points: box already claimed'))}</div></div></button>`}).join('');
+  return `<button class="fc" data-i="${b.i}"><div class="ph"><img class="pic" src="${esc(srcOf(p))}" alt="Postbox ${esc(b.ref)}" loading="lazy">${cl&&firstAt&&p.at===firstAt?'<span class="first">First find</span>':''}${av}</div><div class="tx"><b>${esc(b.ref)}</b><div class="meta">${b.c==='E'?'Edward VIII':'Charles III'} ${esc(typeName(b).toLowerCase())} · ${esc(b.dist)}</div><div class="meta">${p.agents&&p.agents.length?'Claimed by '+esc(p.agents.join(' & ')):'Found by '+esc(nm)}${p.at?' · '+esc(when(p.at)):''}</div><div class="claim ${cl?'ok':'no'}">${cl?esc(fmtPts(CL.get(b.k).pts))+' pts'+(who(p).length>1?' each':'')+(old(p)?' · found before the rules':''):(!p.agents||!p.agents.length?'No points: no agent in the photo':(p.agents.length>5?'No points: more than 5 agents':'No points: box already claimed'))}</div></div></button>`}).join('');
 }
 document.getElementById('flist').addEventListener('click',e=>{const c=e.target.closest('.fc');if(c){show(+c.dataset.i,true);document.getElementById('mapbox').scrollIntoView({behavior:'smooth',block:'start'})}});
 
@@ -388,7 +392,7 @@ async function league(){
  const ids=new Set();for(const p of MN)if(!p.name&&p.by)ids.add(p.by);
  let pr={};try{if(US&&ids.size)pr=await US.profiles([...ids])}catch(_){}
  const row=n=>{n=key(n);const k=n.toLowerCase();if(!rows.has(k))rows.set(k,{name:n,g:agentOf(n),e:0,c:0,pts:0,m:0});return rows.get(k)};
- for(const c of claims().values())for(const a of c.p.agents){const r=row(a);r.pts+=c.pts;if(c.b.c==='E')r.e++;else r.c++}
+ for(const c of claims().values())for(const a of who(c.p)){const r=row(a);r.pts+=c.pts;if(c.b.c==='E')r.e++;else r.c++}
  if(dbState==='on')for(const p of MN)row(p.name||(pr[p.by]&&pr[p.by].name)).m++;
  const L=[...rows.values()].sort((a,b)=>b.pts-a.pts||b.e-a.e||a.name.localeCompare(b.name));
  let pos=0,prev='';
