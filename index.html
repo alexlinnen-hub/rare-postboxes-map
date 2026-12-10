@@ -67,6 +67,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .fc .ph>img.pic{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--line)}
 .fc .av{position:absolute;aspect-ratio:auto;box-shadow:0 2px 6px rgba(0,0,0,.25);left:12px;bottom:-26px;width:56px;height:56px;border-radius:50%;border:3px solid var(--panel);object-fit:cover;background:var(--band);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 .fc .tx{padding:32px 14px 14px}
+.fc .first{position:absolute;top:10px;left:10px;background:#e8b923;color:#1b1a19;font-weight:700;font-size:13px;padding:4px 10px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .fc b{display:block;font-size:18px}
 .fc .meta{font-size:14px;color:var(--mute);line-height:1.4}
 </style>
@@ -339,10 +340,11 @@ async function found(){
  for(const b of B)for(const p of PH.get(b.k)||[])F.push({b,p});
  sec.hidden=!F.length;if(!F.length)return;
  F.sort((x,y)=>x.p.at<y.p.at?1:-1);
+ const firstAt=F.reduce((m,f)=>f.p.at&&(!m||f.p.at<m)?f.p.at:m,'');
  let ps={};try{const ids=[...new Set(F.filter(f=>!f.p.name&&f.p.by).map(f=>f.p.by))];if(US&&ids.length)ps=await US.profiles(ids)}catch(_){}
  document.getElementById('flist').innerHTML=F.map(({b,p})=>{const nm=p.name||(ps[p.by]&&ps[p.by].name)||'Someone';const g=agentOf(nm);
   const av=g&&/^data:image\/jpeg;base64,/.test(g.img)?`<img class="av" src="${g.img}" alt="">`:`<span class="av">${esc(nm.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span>`;
-  return `<button class="fc" data-i="${b.i}"><div class="ph"><img class="pic" src="${esc(srcOf(p))}" alt="Postbox ${esc(b.ref)}" loading="lazy">${av}</div><div class="tx"><b>${esc(b.ref)}</b><div class="meta">${b.c==='E'?'Edward VIII':'Charles III'} ${esc(typeName(b).toLowerCase())} · ${esc(b.dist)}</div><div class="meta">Found by ${esc(nm)}${p.at?' · '+esc(when(p.at)):''}</div></div></button>`}).join('');
+  return `<button class="fc" data-i="${b.i}"><div class="ph"><img class="pic" src="${esc(srcOf(p))}" alt="Postbox ${esc(b.ref)}" loading="lazy">${firstAt&&p.at===firstAt?'<span class="first">First find</span>':''}${av}</div><div class="tx"><b>${esc(b.ref)}</b><div class="meta">${b.c==='E'?'Edward VIII':'Charles III'} ${esc(typeName(b).toLowerCase())} · ${esc(b.dist)}</div><div class="meta">Found by ${esc(nm)}${p.at?' · '+esc(when(p.at)):''}</div></div></button>`}).join('');
 }
 document.getElementById('flist').addEventListener('click',e=>{const c=e.target.closest('.fc');if(c){show(+c.dataset.i,true);document.getElementById('mapbox').scrollIntoView({behavior:'smooth',block:'start'})}});
 
