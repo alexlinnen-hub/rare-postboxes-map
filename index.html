@@ -100,7 +100,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 <section class="band league" id="league"><div class="wrap">
 <h2>League table</h2>
 <p class="s">Ranked by points, under the <a href="#rules" style="color:var(--red)">rules of a claim</a>. Edward VIII claims break ties, because they're the rarer catch.</p>
-<div class="scroll"><table class="lt"><thead><tr><th class="pos">Pos</th><th>Field agent</th><th class="n">Points</th><th class="n">Edward VIII</th><th class="n">Charles III</th><th class="n hide">Honourable mentions</th></tr></thead><tbody id="lb"></tbody></table></div>
+<div class="scroll"><table class="lt"><thead><tr><th class="pos">Pos</th><th>Field agent</th><th class="n">Points</th><th class="n">Edward VIII</th><th class="n">Charles III</th></tr></thead><tbody id="lb"></tbody></table></div>
 </div></section>
 
 <style>
@@ -390,11 +390,11 @@ async function league(){
  const row=n=>{n=key(n);const k=n.toLowerCase();if(!rows.has(k))rows.set(k,{name:n,g:agentOf(n),e:0,c:0,pts:0,m:0});return rows.get(k)};
  for(const c of claims().values())for(const a of c.p.agents){const r=row(a);r.pts+=c.pts;if(c.b.c==='E')r.e++;else r.c++}
  if(dbState==='on')for(const p of MN)row(p.name||(pr[p.by]&&pr[p.by].name)).m++;
- const L=[...rows.values()].sort((a,b)=>b.pts-a.pts||b.e-a.e||b.m-a.m||a.name.localeCompare(b.name));
+ const L=[...rows.values()].sort((a,b)=>b.pts-a.pts||b.e-a.e||a.name.localeCompare(b.name));
  let pos=0,prev='';
  document.getElementById('lb').innerHTML=L.map((r,i)=>{const sig=r.pts.toFixed(3)+'_'+r.e;if(sig!==prev){pos=i+1;prev=sig}
   const av=r.g&&/^data:image\/jpeg;base64,/.test(r.g.img)?`<img src="${r.g.img}" alt="">`:`<span class="ini">${esc(r.name.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span>`;
-  return `<tr class="${pos===1&&r.pts>0?'lead':''}"><td class="pos">${pos}</td><td><div class="who">${av}${esc(r.name)}</div></td><td class="n tot">${esc(fmtPts(r.pts))}</td><td class="n">${r.e}</td><td class="n">${r.c}</td><td class="n hide">${r.m}</td></tr>`}).join('');
+  return `<tr class="${pos===1&&r.pts>0?'lead':''}"><td class="pos">${pos}</td><td><div class="who">${av}${esc(r.name)}</div></td><td class="n tot">${esc(fmtPts(r.pts))}</td><td class="n">${r.e}</td><td class="n">${r.c}</td></tr>`}).join('');
 }
 /* honourable mentions: db collection "mentions" {asset, by, name, at, note} */
 let MN=[],mbusy=false,mErr='';
