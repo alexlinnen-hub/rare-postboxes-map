@@ -396,7 +396,7 @@ async function league(){
  if(dbState==='on')for(const p of MN)row(p.name||(pr[p.by]&&pr[p.by].name)).m++;
  const L=[...rows.values()].sort((a,b)=>b.pts-a.pts||b.e-a.e||b.m-a.m||a.name.localeCompare(b.name));
  let pos=0,prev='';
- document.getElementById('lb').innerHTML=L.map((r,i)=>{const sig=r.pts.toFixed(3)+'_'+r.e;if(sig!==prev){pos=i+1;prev=sig}
+ document.getElementById('lb').innerHTML=L.map((r,i)=>{const sig=r.pts.toFixed(3)+'_'+r.e+'_'+r.m;if(sig!==prev){pos=i+1;prev=sig}
   const av=r.g&&/^data:image\/jpeg;base64,/.test(r.g.img)?`<img src="${r.g.img}" alt="">`:`<span class="ini">${esc(r.name.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span>`;
   return `<tr class="${pos===1&&r.pts>0?'lead':''}"><td class="pos">${pos}</td><td><div class="who">${av}${esc(r.name)}</div></td><td class="n tot">${esc(fmtPts(r.pts))}</td><td class="n">${r.e}</td><td class="n">${r.c}</td><td class="n hide">${r.m}</td></tr>`}).join('');
 }
